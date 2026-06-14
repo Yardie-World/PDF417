@@ -1,67 +1,114 @@
 
 import React from 'react';
-import { InfoIcon } from './Icons';
+import { type FormDataType, type AamvaFieldDescription, USState } from './types';
+import { AAMVA_FIELD_DEFINITIONS, FIELD_GROUPS, STATE_IIN_MAP } from './constants';
+import { InputField } from './InputField';
+import { SelectField } from './SelectField';
+import { Section } from './Section';
+import { GenerateIcon } from './Icons';
 
-interface InputFieldProps {
-  id: string;
-  label: string;
-  type?: string;
-  value: string | number;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  placeholder?: string;
-  tooltipText?: string;
-  required?: boolean;
-  maxLength?: number;
-  pattern?: string;
-  min?: string | number;
-  max?: string | number;
-  readOnly?: boolean; // Added readOnly prop
+interface DataInputFormProps {
+  formData: FormDataType;
+  setFormData: React.Dispatch<React.SetStateAction<FormDataType>>;
+  onSubmit: () => void;
+  isGenerating: boolean;
 }
 
-export const InputField: React.FC<InputFieldProps> = ({
-  id,
-  label,
-  type = 'text',
-  value,
-  onChange,
-  placeholder,
-  tooltipText,
-  required,
-  maxLength,
-  pattern,
-  min,
-  max,
-  readOnly, // Destructure readOnly
-}) => {
-  return (
-    <div className="flex flex-col space-y-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-300 flex items-center">
-        {label}
-        {required && <span className="text-red-400 ml-1">*</span>}
-        {tooltipText && (
-          <div className="tooltip ml-2">
-            <InfoIcon className="w-4 h-4 text-slate-400 hover:text-sky-400" />
-            <span className="tooltiptext">{tooltipText}</span>
-          </div>
-        )}
-      </label>
-      <input
-        type={type}
-        id={id}
-        name={id}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        required={required}
-        maxLength={maxLength}
-        pattern={pattern}
-        min={min}
-        max={max}
-        readOnly={readOnly} // Apply readOnly to input element
-        className={`w-full px-3 py-2 border border-slate-600 rounded-md shadow-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 placeholder-slate-500 ${
-          readOnly ? 'bg-slate-600 cursor-not-allowed' : 'bg-slate-700'
-        }`}
+export const DataInputForm: React.FC<DataInputFormProps> = ({ formData, setFormData, onSubmit, isGenerating }) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => {
+      const newValues = { ...prev, [name]: value };
+      if (name === 'DAJ') {
+        const selectedState = value as USState;
+        const newIIN = STATE_IIN_MAP[selectedState] || '';
+        newValues.issuerIdNumber = newIIN;
+      }
+      return newValues;
+    });
+  };
+
+  const renderField = (fieldDef: AamvaFieldDescription) => {
+    const key = fieldDef.id as keyof FormDataType;
+    if (fieldDef.type === 'select' && fieldDef.options) {
+      return (
+        <SelectField
+          key={fieldDef.id}
+          id={fieldDef.id}
+          label={fieldDef.label}
+          value={formData[key] || ''}
+          onChange={handleChange}
+          options={fieldDef.options}
+          tooltipText={fieldDef.tooltip}
+          required={fieldDef.required}
+        />
+      );
+    }
+    return (
+      <InputField
+        key={fieldDef.id}
+        id={fieldDef.id}
+        label={fieldDef.label}
+        type={fieldDef.type || 'text'}
+        value={formData[key] || ''}
+        onChange={handleChange}
+        placeholder={fieldDef.placeholder || ''}
+        tooltipText={fieldDef.tooltip}
+        required={fieldDef.required}
+        maxLength={fieldDef.maxLength}
+        pattern={fieldDef.pattern}
+        readOnly={!!fieldDef.readOnly}
       />
-    </div>
+    );
+  };
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="space-y-8">
+      {FIELD_GROUPS.map(groupName => (
+        <Section key={groupName} title={groupName}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            {AAMVA_FIELD_DEFINITIONS
+              .filter(field => field.group === groupName)
+              .flatMap(fieldDef => {
+                const components = [renderField(fieldDef)];
+                if (fieldDef.id === 'DAJ' && formData.DAJ && !formData.issuerIdNumber) {
+                  components.push(
+                    <div key={`${fieldDef.id}-warning`} className="md:col-span-2 text-xs text-amber-400 pt-1">
+                      <p>
+                        The Issuer ID Number (IIN) could not be found for the selected state ({formData.DAJ}).
+                        Barcode generation is disabled until a state with a configured IIN is chosen or the application's configuration is updated.
+                      </p>
+                    </div>
+                  );
+                }
+                return components;
+              })}
+          </div>
+        </Section>
+      ))}
+
+      <div className="mt-8 pt-6 border-t border-slate-700">
+        <button
+          type="submit"
+          disabled={isGenerating || !formData.issuerIdNumber}
+          className="w-full flex items-center justify-center px-6 py-3 bg-sky-500 hover:bg-sky-600 text-white font-semibold rounded-lg shadow-md transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-opacity-75 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isGenerating ? (
+            <>
+              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Generating...
+            </>
+          ) : (
+            <>
+              <GenerateIcon className="w-5 h-5 mr-2" />
+              Generate Barcode
+            </>
+          )}
+        </button>
+      </div>
+    </form>
   );
 };
