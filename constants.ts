@@ -105,11 +105,10 @@ export const AAMVA_FIELD_DEFINITIONS: AamvaFieldDescription[] = [
   {
     id: 'issuerIdNumber',
     label: 'Issuer ID Number (IIN)',
-    tooltip: 'Auto-filled from the selected state. Six-digit AAMVA-assigned issuer identification number.',
+    tooltip: 'Six-digit AAMVA-assigned issuer identification number. Auto-filled when a state is selected, but can be edited manually.',
     group: 'Header Information',
     maxLength: 6,
-    readOnly: true,
-    placeholder: 'Auto-filled from State',
+    placeholder: '000000',
   },
 
   // Personal Information
