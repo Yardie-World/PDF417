@@ -76,7 +76,7 @@ export const DataInputForm: React.FC<DataInputFormProps> = ({ formData, setFormD
                     <div key={`${fieldDef.id}-warning`} className="md:col-span-2 text-xs text-amber-400 pt-1">
                       <p>
                         The Issuer ID Number (IIN) could not be found for the selected state ({formData.DAJ}).
-                        Barcode generation is disabled until a state with a configured IIN is chosen or the application's configuration is updated.
+                        You can enter it manually in the IIN field above, or choose a state with a known IIN.
                       </p>
                     </div>
                   );
