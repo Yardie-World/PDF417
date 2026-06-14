@@ -1,24 +1,369 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+import { AamvaFieldDescription, EyeColor, Sex, Truncation, ComplianceType, USState } from './types';
 
-node_modules
-dist
-dist-ssr
-*.local
+export const FIELD_GROUPS: string[] = [
+  'Header Information',
+  'Personal Information',
+  'Address',
+  'License Information',
+  'Physical Description',
+  'Administrative',
+];
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+export const STATE_IIN_MAP: Partial<Record<USState, string>> = {
+  [USState.AL]: '636033',
+  [USState.AK]: '636059',
+  [USState.AS]: '604427',
+  [USState.AZ]: '636026',
+  [USState.AR]: '636021',
+  [USState.CA]: '636014',
+  [USState.CO]: '636020',
+  [USState.CT]: '636006',
+  [USState.DE]: '636011',
+  [USState.DC]: '636010',
+  [USState.FL]: '636010',
+  [USState.GA]: '636055',
+  [USState.GU]: '604428',
+  [USState.HI]: '636047',
+  [USState.ID]: '636050',
+  [USState.IL]: '636035',
+  [USState.IN]: '636037',
+  [USState.IA]: '636018',
+  [USState.KS]: '636022',
+  [USState.KY]: '636046',
+  [USState.LA]: '636007',
+  [USState.ME]: '636041',
+  [USState.MD]: '636003',
+  [USState.MA]: '636002',
+  [USState.MI]: '636032',
+  [USState.MN]: '636038',
+  [USState.MS]: '636051',
+  [USState.MO]: '636030',
+  [USState.MP]: '604432',
+  [USState.MT]: '636008',
+  [USState.NE]: '636054',
+  [USState.NV]: '636049',
+  [USState.NH]: '636039',
+  [USState.NJ]: '636036',
+  [USState.NM]: '636009',
+  [USState.NY]: '636001',
+  [USState.NC]: '636004',
+  [USState.ND]: '636034',
+  [USState.OH]: '636023',
+  [USState.OK]: '636058',
+  [USState.OR]: '636029',
+  [USState.PA]: '636025',
+  [USState.PR]: '604426',
+  [USState.RI]: '636052',
+  [USState.SC]: '636005',
+  [USState.SD]: '636042',
+  [USState.TN]: '636053',
+  [USState.TX]: '636015',
+  [USState.UT]: '636040',
+  [USState.VT]: '636045',
+  [USState.VA]: '636000',
+  [USState.VI]: '604430',
+  [USState.WA]: '636024',
+  [USState.WV]: '636061',
+  [USState.WI]: '636031',
+  [USState.WY]: '636060',
+};
+
+const eyeColorOptions = Object.values(EyeColor).map(v => ({ value: v, label: v }));
+const sexOptions = [
+  { value: Sex.MALE, label: 'Male' },
+  { value: Sex.FEMALE, label: 'Female' },
+  { value: Sex.NOT_SPECIFIED, label: 'Not Specified' },
+];
+const truncationOptions = Object.values(Truncation).map(v => ({
+  value: v,
+  label: v === Truncation.NONE ? 'None' : v === Truncation.TRUNCATED ? 'Truncated' : 'Unknown',
+}));
+const complianceOptions = [
+  { value: ComplianceType.F, label: 'F - Materially Compliant' },
+  { value: ComplianceType.N, label: 'N - Non-Compliant' },
+];
+const stateOptions = Object.values(USState).map(v => ({ value: v, label: v }));
+
+export const AAMVA_FIELD_DEFINITIONS: AamvaFieldDescription[] = [
+  // Header Information
+  {
+    id: 'aamvaVersion',
+    label: 'AAMVA Version',
+    tooltip: 'Two-digit AAMVA version number (e.g., 08 for 2020 standard)',
+    group: 'Header Information',
+    maxLength: 2,
+    placeholder: '08',
+  },
+  {
+    id: 'jurisdictionVersion',
+    label: 'Jurisdiction Version',
+    tooltip: 'Two-digit jurisdiction-specific version number',
+    group: 'Header Information',
+    maxLength: 2,
+    placeholder: '00',
+  },
+  {
+    id: 'issuerIdNumber',
+    label: 'Issuer ID Number (IIN)',
+    tooltip: 'Auto-filled from the selected state. Six-digit AAMVA-assigned issuer identification number.',
+    group: 'Header Information',
+    maxLength: 6,
+    readOnly: true,
+    placeholder: 'Auto-filled from State',
+  },
+
+  // Personal Information
+  {
+    id: 'DCS',
+    label: 'Family Name (Last Name)',
+    tooltip: 'Customer family name as it appears on the document',
+    group: 'Personal Information',
+    required: true,
+    maxLength: 40,
+    placeholder: 'SMITH',
+  },
+  {
+    id: 'DAC',
+    label: 'First Name',
+    tooltip: 'Customer first name as it appears on the document',
+    group: 'Personal Information',
+    required: true,
+    maxLength: 40,
+    placeholder: 'JOHN',
+  },
+  {
+    id: 'DAD',
+    label: 'Middle Name(s)',
+    tooltip: 'Customer middle name(s) or initial. Leave blank if none.',
+    group: 'Personal Information',
+    maxLength: 40,
+    placeholder: 'M',
+  },
+  {
+    id: 'DBB',
+    label: 'Date of Birth',
+    tooltip: 'Customer date of birth',
+    group: 'Personal Information',
+    required: true,
+    type: 'date',
+  },
+  {
+    id: 'DBC',
+    label: 'Sex',
+    tooltip: '1 = Male, 2 = Female, 9 = Not Specified',
+    group: 'Personal Information',
+    required: true,
+    type: 'select',
+    options: sexOptions,
+  },
+  {
+    id: 'DAY',
+    label: 'Eye Color',
+    tooltip: 'Customer eye color abbreviation',
+    group: 'Personal Information',
+    type: 'select',
+    options: eyeColorOptions,
+  },
+
+  // Address
+  {
+    id: 'DAG',
+    label: 'Street Address Line 1',
+    tooltip: 'Mailing address street line 1',
+    group: 'Address',
+    required: true,
+    maxLength: 35,
+    placeholder: '123 MAIN ST',
+  },
+  {
+    id: 'DAH',
+    label: 'Street Address Line 2',
+    tooltip: 'Mailing address street line 2 (optional)',
+    group: 'Address',
+    maxLength: 35,
+    placeholder: 'APT 4B',
+  },
+  {
+    id: 'DAI',
+    label: 'City',
+    tooltip: 'Mailing address city',
+    group: 'Address',
+    required: true,
+    maxLength: 20,
+    placeholder: 'ANYTOWN',
+  },
+  {
+    id: 'DAJ',
+    label: 'State',
+    tooltip: 'Jurisdiction/state abbreviation. Also auto-fills the IIN.',
+    group: 'Address',
+    required: true,
+    type: 'select',
+    options: stateOptions,
+  },
+  {
+    id: 'DAK',
+    label: 'Postal Code',
+    tooltip: 'ZIP code: 5 digits (12345) or 9 digits without hyphen (123456789)',
+    group: 'Address',
+    required: true,
+    maxLength: 11,
+    placeholder: '123456789',
+  },
+  {
+    id: 'DCG',
+    label: 'Country',
+    tooltip: 'Country identification (default: USA)',
+    group: 'Address',
+    maxLength: 3,
+    placeholder: 'USA',
+  },
+
+  // License Information
+  {
+    id: 'DAQ',
+    label: 'Customer ID / License Number',
+    tooltip: 'Jurisdiction-specific vehicle license or ID number',
+    group: 'License Information',
+    required: true,
+    maxLength: 25,
+    placeholder: 'V12345678',
+  },
+  {
+    id: 'DBD',
+    label: 'Document Issue Date',
+    tooltip: 'Date the document was issued',
+    group: 'License Information',
+    required: true,
+    type: 'date',
+  },
+  {
+    id: 'DBA',
+    label: 'Document Expiration Date',
+    tooltip: 'Date the document expires',
+    group: 'License Information',
+    required: true,
+    type: 'date',
+  },
+  {
+    id: 'DCA',
+    label: 'Vehicle Class',
+    tooltip: 'Jurisdiction-specific vehicle class / group code',
+    group: 'License Information',
+    maxLength: 6,
+    placeholder: 'C',
+  },
+  {
+    id: 'DCB',
+    label: 'Restriction Codes',
+    tooltip: 'Jurisdiction-specific restriction codes',
+    group: 'License Information',
+    maxLength: 12,
+    placeholder: 'B',
+  },
+  {
+    id: 'DCD',
+    label: 'Endorsement Codes',
+    tooltip: 'Jurisdiction-specific endorsement codes',
+    group: 'License Information',
+    maxLength: 5,
+    placeholder: 'NONE',
+  },
+  {
+    id: 'DCF',
+    label: 'Document Discriminator',
+    tooltip: 'Document discriminator (unique per card production run)',
+    group: 'License Information',
+    maxLength: 25,
+    placeholder: '',
+  },
+
+  // Physical Description
+  {
+    id: 'heightFeet',
+    label: 'Height (feet)',
+    tooltip: 'Height in feet component',
+    group: 'Physical Description',
+    type: 'number',
+    min: 0,
+    max: 9,
+    placeholder: '5',
+  },
+  {
+    id: 'heightInches',
+    label: 'Height (inches)',
+    tooltip: 'Height in inches component (0–11)',
+    group: 'Physical Description',
+    type: 'number',
+    min: 0,
+    max: 11,
+    placeholder: '9',
+  },
+  {
+    id: 'DAW',
+    label: 'Weight (lbs)',
+    tooltip: 'Customer weight in pounds',
+    group: 'Physical Description',
+    type: 'number',
+    min: 0,
+    max: 999,
+    placeholder: '150',
+  },
+
+  // Administrative
+  {
+    id: 'DDE',
+    label: 'Family Name Truncation',
+    tooltip: 'Whether the family name was truncated',
+    group: 'Administrative',
+    type: 'select',
+    options: truncationOptions,
+  },
+  {
+    id: 'DDF',
+    label: 'First Name Truncation',
+    tooltip: 'Whether the first name was truncated',
+    group: 'Administrative',
+    type: 'select',
+    options: truncationOptions,
+  },
+  {
+    id: 'DDG',
+    label: 'Middle Name Truncation',
+    tooltip: 'Whether the middle name was truncated',
+    group: 'Administrative',
+    type: 'select',
+    options: truncationOptions,
+  },
+  {
+    id: 'DDA',
+    label: 'Compliance Type',
+    tooltip: 'F = Materially Compliant, N = Non-Compliant',
+    group: 'Administrative',
+    type: 'select',
+    options: complianceOptions,
+  },
+  {
+    id: 'DDB',
+    label: 'Card Revision Date',
+    tooltip: 'Date of the most recent revision to the DL/ID',
+    group: 'Administrative',
+    type: 'date',
+  },
+  {
+    id: 'DCK',
+    label: 'Inventory Control Number',
+    tooltip: 'Jurisdiction-specific inventory control number',
+    group: 'Administrative',
+    maxLength: 25,
+    placeholder: '',
+  },
+  {
+    id: 'DDK',
+    label: 'Organ Donor Indicator',
+    tooltip: '1 = Organ donor, leave blank if not',
+    group: 'Administrative',
+    maxLength: 1,
+    placeholder: '1',
+  },
+];
